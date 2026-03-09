@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BMS — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'IBM Plex Sans', sans-serif; }
+    .mono { font-family: 'IBM Plex Mono', monospace; }
+    .blink { animation: blink 1.2s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .battery-bar {
+      transition: width 1s ease, background-color 0.5s ease;
+    }
+    .pulse-dot {
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .tick {
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 2px; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen">
+
+  <!-- Navbar -->
+  <nav class="border-b border-zinc-800 px-6 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <span class="mono text-lg font-semibold">BMS<span class="text-lime-400 blink">_</span></span>
+      <span class="text-zinc-600 text-xs mono hidden sm:block">Battery Management System</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-lime-400 pulse-dot"></span>
+        <span class="text-xs mono text-zinc-400">LIVE</span>
+      </div>
+      <span id="user-email" class="text-xs mono text-zinc-500 hidden sm:block"></span>
+      <button onclick="handleLogout()"
+        class="text-xs mono text-zinc-500 hover:text-white border border-zinc-800 hover:border-zinc-600 px-3 py-1.5 rounded-md transition-all">
+        logout
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="max-w-5xl mx-auto px-4 py-8 space-y-6">
+
+    <!-- System Status Bar -->
+    <div class="flex flex-wrap gap-3 items-center">
+      <span class="mono text-xs text-zinc-500 uppercase tracking-widest">System Status</span>
+      <span id="system-status" class="mono text-xs px-2 py-0.5 rounded bg-lime-500/10 text-lime-400 border border-lime-500/20">NOMINAL</span>
+      <span class="mono text-xs text-zinc-600" id="last-updated">—</span>
+    </div>
+
+    <!-- Battery Overview Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+
+      <!-- State of Charge -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3">
+        <div class="flex justify-between items-start">
+          <span class="mono text-xs text-zinc-500 uppercase tracking-wider">State of Charge</span>
+          <span class="text-xs mono text-zinc-600">SOC</span>
+        </div>
+        <div>
+          <span id="soc-value" class="mono text-3xl font-semibold text-white">—</span>
+          <span class="mono text-zinc-500 text-sm">%</span>
+        </div>
+        <div class="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="soc-bar" class="battery-bar h-full rounded-full bg-lime-400" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Voltage -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3">
+        <div class="flex justify-between items-start">
+          <span class="mono text-xs text-zinc-500 uppercase tracking-wider">Voltage</span>
+          <span class="text-xs mono text-zinc-600">V</span>
+        </div>
+        <div>
+          <span id="voltage-value" class="mono text-3xl font-semibold text-white">—</span>
+          <span class="mono text-zinc-500 text-sm"> V</span>
+        </div>
+        <div class="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="voltage-bar" class="battery-bar h-full rounded-full bg-sky-400" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Current -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3">
+        <div class="flex justify-between items-start">
+          <span class="mono text-xs text-zinc-500 uppercase tracking-wider">Current</span>
+          <span class="text-xs mono text-zinc-600">A</span>
+        </div>
+        <div>
+          <span id="current-value" class="mono text-3xl font-semibold text-white">—</span>
+          <span class="mono text-zinc-500 text-sm"> A</span>
+        </div>
+        <div class="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="current-bar" class="battery-bar h-full rounded-full bg-amber-400" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Temperature -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3">
+        <div class="flex justify-between items-start">
+          <span class="mono text-xs text-zinc-500 uppercase tracking-wider">Temperature</span>
+          <span class="text-xs mono text-zinc-600">°C</span>
+        </div>
+        <div>
+          <span id="temp-value" class="mono text-3xl font-semibold text-white">—</span>
+          <span class="mono text-zinc-500 text-sm"> °C</span>
+        </div>
+        <div class="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="temp-bar" class="battery-bar h-full rounded-full bg-rose-400" style="width:0%"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Secondary Row -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+      <!-- State of Health -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <p class="mono text-xs text-zinc-500 uppercase tracking-wider mb-1">State of Health</p>
+          <p><span id="soh-value" class="mono text-2xl font-semibold text-white">—</span><span class="mono text-zinc-500 text-sm">%</span></p>
+        </div>
+        <div id="soh-ring" class="w-12 h-12 rounded-full border-4 border-zinc-800 flex items-center justify-center relative">
+          <span id="soh-dot" class="w-2 h-2 rounded-full bg-lime-400"></span>
+        </div>
+      </div>
+
+      <!-- Cycles -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <p class="mono text-xs text-zinc-500 uppercase tracking-wider mb-1">Charge Cycles</p>
+          <p><span id="cycles-value" class="mono text-2xl font-semibold text-white">—</span></p>
+        </div>
+        <span class="mono text-3xl text-zinc-700">↻</span>
+      </div>
+
+      <!-- Power -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <p class="mono text-xs text-zinc-500 uppercase tracking-wider mb-1">Power Output</p>
+          <p><span id="power-value" class="mono text-2xl font-semibold text-white">—</span><span class="mono text-zinc-500 text-sm"> W</span></p>
+        </div>
+        <span class="mono text-3xl text-zinc-700">⚡</span>
+      </div>
+
+    </div>
+
+    <!-- Alerts + Cell Voltages -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+
+      <!-- Cell Voltages -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+        <div class="flex justify-between items-center mb-4">
+          <span class="mono text-xs text-zinc-500 uppercase tracking-wider">Cell Voltages</span>
+          <span class="mono text-xs text-zinc-600">4S Config</span>
+        </div>
+        <div class="space-y-2.5" id="cells-container">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+
+      <!-- Event Log -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+        <div class="flex justify-between items-center mb-4">
+          <span class="mono text-xs text-zinc-500 uppercase tracking-wider">Event Log</span>
+          <button onclick="clearLog()" class="mono text-xs text-zinc-600 hover:text-zinc-400 transition">clear</button>
+        </div>
+        <div id="event-log" class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+          <p class="mono text-xs text-zinc-600">Waiting for events...</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Controls -->
+    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+      <div class="flex justify-between items-center mb-4">
+        <span class="mono text-xs text-zinc-500 uppercase tracking-wider">Controls</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="toggleCharging()" id="charge-btn"
+          class="mono text-xs px-4 py-2 rounded-md border border-lime-500/40 text-lime-400 hover:bg-lime-500/10 transition-all">
+          ▶ Start Charging
+        </button>
+        <button onclick="toggleDischarge()" id="discharge-btn"
+          class="mono text-xs px-4 py-2 rounded-md border border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-zinc-200 transition-all">
+          ◀ Discharge
+        </button>
+        <button onclick="runDiagnostics()"
+          class="mono text-xs px-4 py-2 rounded-md border border-zinc-700 text-zinc-400 hover:border-sky-500/40 hover:text-sky-400 transition-all">
+          ⊕ Diagnostics
+        </button>
+        <button onclick="balanceCells()"
+          class="mono text-xs px-4 py-2 rounded-md border border-zinc-700 text-zinc-400 hover:border-amber-500/40 hover:text-amber-400 transition-all">
+          ⇌ Balance Cells
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <script type="module">
+    import { watchAuth, logout } from "./auth.js";
+
+    // Auth guard
+    watchAuth(user => {
+      if (!user) {
+        window.location.href = "login.html";
+      } else {
+        document.getElementById('user-email').textContent = user.email;
+        initDashboard();
+      }
+    });
+
+    window.handleLogout = async function() {
+      await logout();
+      window.location.href = "login.html";
+    };
+
+    // ── Simulated BMS Data ──────────────────────────────────────────
+    let state = {
+      soc: 72,
+      voltage: 48.6,
+      current: 12.4,
+      temp: 28,
+      soh: 94,
+      cycles: 187,
+      cells: [3.82, 3.79, 3.81, 3.80],
+      charging: false,
+      discharging: false
+    };
+
+    let logEntries = [];
+
+    function initDashboard() {
+      renderAll();
+      setInterval(simulate, 2000);
+    }
+
+    function simulate() {
+      // Slight random fluctuations
+      const d = (n, range) => +(n + (Math.random() - 0.5) * range * 2).toFixed(2);
+
+      if (state.charging) {
+        state.soc = Math.min(100, +(state.soc + 0.4).toFixed(1));
+        state.current = d(14, 0.5);
+      } else if (state.discharging) {
+        state.soc = Math.max(0, +(state.soc - 0.3).toFixed(1));
+        state.current = d(-8, 0.5);
+      } else {
+        state.current = d(state.current, 0.3);
+      }
+
+      state.voltage = d(state.voltage, 0.1);
+      state.temp = d(state.temp, 0.5);
+      state.cells = state.cells.map(c => d(c, 0.01));
+
+      // Alerts
+      if (state.temp > 40) addLog('⚠ HIGH TEMP', 'amber');
+      if (state.soc <= 10 && !state.charging) addLog('⚠ LOW SOC — charge recommended', 'red');
+      if (state.soc >= 100) { state.charging = false; addLog('✓ Charge complete', 'lime'); updateChargeBtnUI(); }
+
+      renderAll();
+    }
+
+    function renderAll() {
+      const soc = state.soc;
+      set('soc-value', soc);
+      setBar('soc-bar', soc, 100, soc < 20 ? 'bg-red-400' : soc < 50 ? 'bg-amber-400' : 'bg-lime-400');
+
+      const vPct = ((state.voltage - 40) / (58 - 40)) * 100;
+      set('voltage-value', state.voltage.toFixed(1));
+      setBar('voltage-bar', Math.max(0, Math.min(100, vPct)), 100, 'bg-sky-400');
+
+      const aPct = (Math.abs(state.current) / 30) * 100;
+      set('current-value', state.current.toFixed(1));
+      setBar('current-bar', aPct, 100, state.current < 0 ? 'bg-rose-400' : 'bg-amber-400');
+
+      const tPct = ((state.temp - 10) / 60) * 100;
+      set('temp-value', state.temp.toFixed(1));
+      setBar('temp-bar', Math.max(0, Math.min(100, tPct)), 100, state.temp > 40 ? 'bg-red-500' : 'bg-rose-400');
+
+      set('soh-value', state.soh);
+      set('cycles-value', state.cycles);
+      set('power-value', (state.voltage * Math.abs(state.current)).toFixed(0));
+
+      // Status
+      const statusEl = document.getElementById('system-status');
+      if (state.temp > 40 || state.soc <= 5) {
+        statusEl.textContent = 'WARNING'; statusEl.className = 'mono text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20';
+      } else {
+        statusEl.textContent = 'NOMINAL'; statusEl.className = 'mono text-xs px-2 py-0.5 rounded bg-lime-500/10 text-lime-400 border border-lime-500/20';
+      }
+
+      // Cells
+      const cellsContainer = document.getElementById('cells-container');
+      cellsContainer.innerHTML = state.cells.map((v, i) => {
+        const pct = ((v - 3.0) / (4.2 - 3.0)) * 100;
+        const color = v < 3.4 ? 'bg-red-400' : v < 3.6 ? 'bg-amber-400' : 'bg-lime-400';
+        return `<div class="flex items-center gap-3">
+          <span class="mono text-xs text-zinc-500 w-8">C${i+1}</span>
+          <div class="flex-1 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+            <div class="battery-bar h-full rounded-full ${color}" style="width:${pct.toFixed(0)}%"></div>
+          </div>
+          <span class="mono text-xs text-zinc-300 w-10 text-right">${v.toFixed(2)}V</span>
+        </div>`;
+      }).join('');
+
+      document.getElementById('last-updated').textContent = 'updated ' + new Date().toLocaleTimeString();
+    }
+
+    function set(id, val) { document.getElementById(id).textContent = val; }
+
+    function setBar(id, pct, max, colorClass) {
+      const el = document.getElementById(id);
+      el.style.width = (pct / max * 100).toFixed(1) + '%';
+      el.className = `battery-bar h-full rounded-full ${colorClass}`;
+    }
+
+    function addLog(msg, color = 'zinc') {
+      const colors = { lime: 'text-lime-400', amber: 'text-amber-400', red: 'text-red-400', zinc: 'text-zinc-400', sky: 'text-sky-400' };
+      const time = new Date().toLocaleTimeString();
+      logEntries.unshift({ msg, color, time });
+      if (logEntries.length > 20) logEntries.pop();
+      renderLog();
+    }
+
+    function renderLog() {
+      const container = document.getElementById('event-log');
+      if (!logEntries.length) { container.innerHTML = '<p class="mono text-xs text-zinc-600">No events.</p>'; return; }
+      container.innerHTML = logEntries.map(e =>
+        `<div class="tick flex gap-2 items-start">
+          <span class="mono text-xs text-zinc-600 shrink-0">${e.time}</span>
+          <span class="mono text-xs ${e.color === 'lime' ? 'text-lime-400' : e.color === 'amber' ? 'text-amber-400' : e.color === 'red' ? 'text-red-400' : e.color === 'sky' ? 'text-sky-400' : 'text-zinc-400'}">${e.msg}</span>
+        </div>`
+      ).join('');
+    }
+
+    window.clearLog = function() { logEntries = []; renderLog(); };
+
+    window.toggleCharging = function() {
+      state.charging = !state.charging;
+      if (state.charging) { state.discharging = false; addLog('▶ Charging started', 'lime'); }
+      else addLog('■ Charging stopped', 'zinc');
+      updateChargeBtnUI();
+    };
+
+    function updateChargeBtnUI() {
+      const btn = document.getElementById('charge-btn');
+      btn.textContent = state.charging ? '■ Stop Charging' : '▶ Start Charging';
+      btn.className = state.charging
+        ? 'mono text-xs px-4 py-2 rounded-md border border-red-500/40 text-red-400 hover:bg-red-500/10 transition-all'
+        : 'mono text-xs px-4 py-2 rounded-md border border-lime-500/40 text-lime-400 hover:bg-lime-500/10 transition-all';
+    }
+
+    window.toggleDischarge = function() {
+      state.discharging = !state.discharging;
+      if (state.discharging) { state.charging = false; addLog('◀ Discharge mode active', 'amber'); updateChargeBtnUI(); }
+      else addLog('■ Discharge stopped', 'zinc');
+      const btn = document.getElementById('discharge-btn');
+      btn.textContent = state.discharging ? '■ Stop Discharge' : '◀ Discharge';
+    };
+
+    window.runDiagnostics = function() {
+      addLog('⊕ Running diagnostics...', 'sky');
+      setTimeout(() => addLog('✓ All systems OK — SOH: ' + state.soh + '%', 'lime'), 1500);
+    };
+
+    window.balanceCells = function() {
+      addLog('⇌ Cell balancing initiated', 'amber');
+      const avg = state.cells.reduce((a, b) => a + b, 0) / state.cells.length;
+      state.cells = state.cells.map(() => +(avg + (Math.random() - 0.5) * 0.005).toFixed(3));
+      setTimeout(() => addLog('✓ Cells balanced', 'lime'), 2000);
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BMS — Login</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'IBM Plex Sans', sans-serif; }
+    .mono { font-family: 'IBM Plex Mono', monospace; }
+    .blink { animation: blink 1.2s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center px-4">
+
+  <div class="w-full max-w-sm">
+
+    <!-- Header -->
+    <div class="mb-10">
+      <div class="mono text-xs text-zinc-500 mb-2 tracking-widest uppercase">Battery Management System</div>
+      <h1 class="mono text-2xl font-semibold text-white">BMS<span class="text-lime-400 blink">_</span></h1>
+      <p class="text-zinc-500 text-sm mt-1 font-light">Monitor. Control. Protect.</p>
+    </div>
+
+    <!-- Tab Toggle -->
+    <div class="flex mb-6 border border-zinc-800 rounded-lg overflow-hidden">
+      <button id="tab-login"
+        onclick="switchTab('login')"
+        class="flex-1 py-2 text-sm mono font-medium bg-zinc-900 text-white transition-all">
+        Login
+      </button>
+      <button id="tab-signup"
+        onclick="switchTab('signup')"
+        class="flex-1 py-2 text-sm mono font-medium bg-transparent text-zinc-500 transition-all">
+        Sign Up
+      </button>
+    </div>
+
+    <!-- Error message -->
+    <div id="error-msg" class="hidden mb-4 px-3 py-2 rounded-md bg-red-950 border border-red-800 text-red-400 text-xs mono"></div>
+
+    <!-- Form -->
+    <div class="space-y-3">
+      <input id="email" type="email" placeholder="email@address.com"
+        class="w-full bg-zinc-900 border border-zinc-800 rounded-md px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-lime-500 focus:ring-1 focus:ring-lime-500/30 transition mono"/>
+
+      <input id="password" type="password" placeholder="password"
+        class="w-full bg-zinc-900 border border-zinc-800 rounded-md px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-lime-500 focus:ring-1 focus:ring-lime-500/30 transition mono"/>
+
+      <button id="submit-btn" onclick="handleSubmit()"
+        class="w-full bg-lime-500 hover:bg-lime-400 text-zinc-950 font-semibold mono text-sm py-2.5 rounded-md transition-all active:scale-[0.98]">
+        LOGIN
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <p class="text-center text-zinc-600 text-xs mono mt-8">v1.0.0 · secure session</p>
+  </div>
+
+  <script type="module">
+    import { login, signup } from "./auth.js";
+    import { watchAuth } from "./auth.js";
+
+    // Redirect if already logged in
+    watchAuth(user => {
+      if (user) window.location.href = "dashboard.html";
+    });
+
+    let currentTab = 'login';
+
+    window.switchTab = function(tab) {
+      currentTab = tab;
+      const loginBtn = document.getElementById('tab-login');
+      const signupBtn = document.getElementById('tab-signup');
+      const submitBtn = document.getElementById('submit-btn');
+
+      if (tab === 'login') {
+        loginBtn.classList.add('bg-zinc-900', 'text-white');
+        loginBtn.classList.remove('bg-transparent', 'text-zinc-500');
+        signupBtn.classList.remove('bg-zinc-900', 'text-white');
+        signupBtn.classList.add('bg-transparent', 'text-zinc-500');
+        submitBtn.textContent = 'LOGIN';
+      } else {
+        signupBtn.classList.add('bg-zinc-900', 'text-white');
+        signupBtn.classList.remove('bg-transparent', 'text-zinc-500');
+        loginBtn.classList.remove('bg-zinc-900', 'text-white');
+        loginBtn.classList.add('bg-transparent', 'text-zinc-500');
+        submitBtn.textContent = 'CREATE ACCOUNT';
+      }
+      clearError();
+    };
+
+    window.handleSubmit = async function() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('submit-btn');
+
+      if (!email || !password) { showError('Please fill in all fields.'); return; }
+
+      btn.textContent = '...';
+      btn.disabled = true;
+
+      try {
+        if (currentTab === 'login') {
+          await login(email, password);
+        } else {
+          await signup(email, password);
+        }
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        showError(friendlyError(err.code));
+        btn.textContent = currentTab === 'login' ? 'LOGIN' : 'CREATE ACCOUNT';
+        btn.disabled = false;
+      }
+    };
+
+    function showError(msg) {
+      const el = document.getElementById('error-msg');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function clearError() {
+      document.getElementById('error-msg').classList.add('hidden');
+    }
+
+    function friendlyError(code) {
+      const map = {
+        'auth/invalid-email': 'Invalid email address.',
+        'auth/user-not-found': 'No account with that email.',
+        'auth/wrong-password': 'Incorrect password.',
+        'auth/email-already-in-use': 'Email already registered.',
+        'auth/weak-password': 'Password must be 6+ characters.',
+        'auth/invalid-credential': 'Invalid credentials.',
+      };
+      return map[code] || 'Something went wrong. Try again.';
+    }
+
+    // Enter key support
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter') window.handleSubmit();
+    });
+  </script>
+</body>
+</html>
