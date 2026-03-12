@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Solar Admin - Login</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-green-50 min-h-screen flex items-center justify-center px-4">
+
+  <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+    <h1 class="text-3xl font-bold text-center text-gray-800 mb-8">Solar Admin</h1>
+
+    <div id="errorMsg" class="mb-6 text-red-600 text-center text-sm min-h-[1.25rem]"></div>
+
+    <form id="loginForm">
+      <div class="mb-5">
+        <label class="block text-gray-700 font-medium mb-2">Email</label>
+        <input id="loginEmail" type="email" required autocomplete="email"
+               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+               placeholder="admin@solar.com">
+      </div>
+
+      <div class="mb-6">
+        <label class="block text-gray-700 font-medium mb-2">Password</label>
+        <input id="loginPassword" type="password" required autocomplete="current-password"
+               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+               placeholder="••••••••">
+      </div>
+
+      <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+        Sign In
+      </button>
+    </form>
+
+    <p class="text-center mt-6 text-gray-600">
+      Don't have an account?
+      <a href="signup.html" class="text-blue-600 font-medium hover:underline">Sign Up</a>
+    </p>
+  </div>
+
+  <script type="module">
+    import { auth, login, listenToAuthState } from './firebase.js';
+
+    const form = document.getElementById('loginForm');
+    const errorMsg = document.getElementById('errorMsg');
+
+    listenToAuthState((user) => {
+      if (user) {
+        window.location.href = 'dashboard.html';
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+
+      try {
+        await login(email, password);
+        // redirect handled by auth listener
+      } catch (err) {
+        errorMsg.textContent = err.code === 'auth/wrong-password' ? 'Incorrect password'
+                            : err.code === 'auth/user-not-found' ? 'Account not found'
+                            : err.message;
+      }
+    });
+  </script>
+</body>
+</html>
