@@ -1,23 +1,27 @@
-import { auth } from "./firebase.js";
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+// auth.js
 
-export async function signup(email, password) {
-  return createUserWithEmailAndPassword(auth, email, password);
+const ADMIN_USER = "admin";
+const ADMIN_PASS = "12345";
+
+// Login
+export function login(username, password) {
+  if (username === ADMIN_USER && password === ADMIN_PASS) {
+    localStorage.setItem("isAuthenticated", "true");
+    return true;
+  }
+  return false;
 }
 
-export async function login(email, password) {
-  return signInWithEmailAndPassword(auth, email, password);
+// Logout
+export function logout() {
+  localStorage.removeItem("isAuthenticated");
+  window.location.href = "index.html";
 }
 
-export async function logout() {
-  return signOut(auth);
-}
-
-export function watchAuth(callback) {
-  return onAuthStateChanged(auth, callback);
+// Protect routes
+export function checkAuth() {
+  const isAuth = localStorage.getItem("isAuthenticated");
+  if (!isAuth) {
+    window.location.href = "index.html";
+  }
 }
