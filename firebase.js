@@ -8,6 +8,8 @@ import {
   signOut
 } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js";
 
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js";
+
 const firebaseConfig = {
   apiKey: "AIzaSyC5Q-66lWOj5kZCl1q7KvYD9ZO9pecFHkw",
   authDomain: "test-d3894.firebaseapp.com",
@@ -20,6 +22,7 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
 export const auth = getAuth(app);
 
 export function listenToAuthState(callback) {
@@ -37,3 +40,11 @@ export async function signup(email, password) {
 export async function logout() {
   return signOut(auth);
 }
+
+// Listen to solar sensor data
+export function listenToSolarData(callback) {
+  const sensorRef = ref(db, "solar_sensor");
+  onValue(sensorRef, (snapshot) => {
+    callback(snapshot.val());
+  });
+
